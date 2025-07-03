@@ -25,7 +25,9 @@ export default class GithubEmbedsPlugin extends SettingsProvider {
 
 		this.onSettingsChanged(
 			(_, settings) => {
-				this.client = settings.githubToken ? new Client(settings.githubToken) : null;
+				this.client = settings.githubToken
+					? new Client(settings.githubToken, settings.organizationGithubToken)
+					: null;
 			},
 			{ immediate: true },
 		);

@@ -7,11 +7,13 @@ export abstract class BaseSection {
 	protected readonly app: App;
 	protected readonly plugin: GithubEmbedsPlugin;
 	protected readonly containerEl: HTMLElement;
+	protected readonly refreshDisplay: () => void;
 
-	constructor(tab: GitHubEmbedsSettingsTab) {
+	constructor(tab: GitHubEmbedsSettingsTab, refreshDisplay: () => void) {
 		this.app = tab.app;
 		this.plugin = tab.plugin;
 		this.containerEl = tab.containerEl;
+		this.refreshDisplay = refreshDisplay;
 
 		this.containerEl.addClass(styles.container);
 

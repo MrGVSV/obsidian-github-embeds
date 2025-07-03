@@ -21,20 +21,48 @@ const fileRegex = /^https:\/\/github\.com\/([\w-]+)\/([\w.-]+)\/blob\/([^/]+)\/(
 export class Client {
 	private readonly apolloClient: ApolloClient<object>;
 	private readonly headers: Headers;
+	private readonly apolloClientOrganization: Map<string, ApolloClient<object>> = new Map();
+	private readonly organizationHeaders: Map<string, Headers> = new Map();
 
-	constructor(token: string) {
-		const headers: HeadersInit = {
+	private getHeaders(token: string) {
+		return new Headers({
 			'Authorization': `Bearer ${token}`,
 			'Accept': 'application/vnd.github+json',
 			'X-GitHub-Api-Version': '2022-11-28',
-		};
-		this.headers = new Headers(headers);
+		});
+	}
+
+	constructor(token: string, organizationToken: Record<string, string> = {}) {
+		this.headers = this.getHeaders(token);
+
+		Object.entries(organizationToken).forEach(([organization, token]) => {
+			const headers = this.getHeaders(token);
+			this.organizationHeaders.set(organization, headers);
+			this.apolloClientOrganization.set(
+				organization,
+				new ApolloClient({
+					link: from([
+						new RetryLink(),
+						new HttpLink({
+							uri: 'https://api.github.com/graphql',
+							headers: Object.fromEntries(headers.entries()),
+						}),
+					]),
+					cache: new InMemoryCache({
+						possibleTypes: {
+							Actor: ['User'],
+						},
+					}),
+				}),
+			);
+		});
+
 		this.apolloClient = new ApolloClient({
 			link: from([
 				new RetryLink(),
 				new HttpLink({
 					uri: 'https://api.github.com/graphql',
-					headers,
+					headers: Object.fromEntries(this.headers.entries()),
 				}),
 			]),
 			cache: new InMemoryCache({
@@ -50,9 +78,10 @@ export class Client {
 	 */
 	public async query<T = unknown, V extends Variables = Variables>(
 		document: DocumentNode | TypedDocumentNode<T, V>,
-		variables?: V,
+		variables: V,
 	): Promise<ApolloQueryResult<T>> {
-		return this.apolloClient.query({
+		const client = this.apolloClientOrganization.get(variables.owner) ?? this.apolloClient;
+		return client.query({
 			query: document,
 			variables,
 		});
@@ -61,11 +90,8 @@ export class Client {
 	/**
 	 * Perform a REST request.
 	 */
-	public async request(endpoint: string, options?: RequestInit) {
-		return await fetch(endpoint, {
-			...options,
-			headers: this.headers,
-		});
+	public request(endpoint: string, options: RequestInit) {
+		return fetch(endpoint, options);
 	}
 
 	/**
@@ -114,8 +140,10 @@ export class Client {
 		const [, owner, repo, ref, path, startLine, endLine] = matches;
 
 		const refParam = ref ? `?ref=${ref}` : '';
+		const headers = this.organizationHeaders.get(owner) ?? this.headers;
 		const fullContent = await this.request(
 			`https://api.github.com/repos/${owner}/${repo}/contents/${path}${refParam}`,
+			{ headers },
 		)
 			.then((res) => res.json())
 			.then((json: Content) => {

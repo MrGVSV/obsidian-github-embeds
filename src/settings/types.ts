@@ -1,5 +1,8 @@
 export interface Settings {
 	readonly githubToken?: string;
+	readonly organizationGithubToken?: {
+		[organization: string]: string;
+	};
 	readonly embedIssues: boolean;
 	readonly embedFiles: boolean;
 	readonly labelDisplay: DisplayLocation;

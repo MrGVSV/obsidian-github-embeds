@@ -15,10 +15,10 @@ export class GitHubEmbedsSettingsTab extends PluginSettingTab {
 
 		containerEl.empty();
 
-		new DisclaimerSection(this);
-		new GithubSection(this);
-		new IssueSection(this);
-		new FileSection(this);
-		new SupportSection(this);
+		new DisclaimerSection(this, () => this.display());
+		new GithubSection(this, () => this.display());
+		new IssueSection(this, () => this.display());
+		new FileSection(this, () => this.display());
+		new SupportSection(this, () => this.display());
 	}
 }

@@ -2,6 +2,7 @@ import { Settings } from './types';
 
 export const DefaultSettings: Settings = {
 	githubToken: undefined,
+	organizationGithubToken: {},
 	embedIssues: true,
 	embedFiles: true,
 	labelDisplay: 'preview',
